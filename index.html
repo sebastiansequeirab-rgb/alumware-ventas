@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alumware — Portal de Pedidos</title>
+<style>
+  :root {
+    --navy: #0B1E35;
+    --navy2: #152C47;
+    --gold: #C8880A;
+    --gold2: #E09B0C;
+    --bg: #F5F4F0;
+    --card: #FFFFFF;
+    --border: #E2DFD8;
+    --text: #1A1A1A;
+    --muted: #6B7280;
+    --silver: #ECEEF1;
+    --success: #166534;
+    --successbg: #F0FDF4;
+    --red: #991B1B;
+    --redbg: #FEF2F2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+  input, select, textarea, button { font-family: inherit; font-size: 14px; }
+  button { cursor: pointer; }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* ── HEADER ── */
+  header { background: var(--navy); color: #fff; height: 58px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; position: sticky; top: 0; z-index: 200; box-shadow: 0 2px 16px rgba(0,0,0,.35); }
+  .logo { display: flex; align-items: center; gap: 11px; }
+  .logo-icon { width: 30px; height: 30px; background: var(--gold); border-radius: 5px; display: flex; align-items: center; justify-content: center; }
+  .logo-text { font-size: 17px; font-weight: 800; letter-spacing: -.3px; }
+  .logo-sub { font-size: 11px; color: rgba(255,255,255,.45); margin-left: 2px; }
+  .vendor-badge { display: flex; align-items: center; gap: 9px; background: var(--navy2); border: 1px solid rgba(255,255,255,.1); border-radius: 8px; padding: 5px 13px 5px 7px; }
+  .vendor-avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--gold); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; }
+  .vendor-name { font-size: 12px; font-weight: 600; line-height: 1.2; }
+  .vendor-code { font-size: 10px; color: rgba(255,255,255,.45); line-height: 1.2; }
+  .cart-pill { background: var(--gold); color: #fff; border: none; border-radius: 7px; padding: 6px 14px; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .cart-pill:hover { background: var(--gold2); }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .no-vendor-hint { font-size: 11px; color: rgba(255,255,255,.35); font-style: italic; }
+
+  /* ── LAYOUT ── */
+  .main { display: flex; height: calc(100vh - 58px); overflow: hidden; }
+
+  /* ── CATÁLOGO ── */
+  .catalog { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+  .catalog-controls { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .search-wrap { position: relative; }
+  .search-wrap svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+  .search-input { width: 100%; padding: 9px 12px 9px 36px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); outline: none; transition: border-color .15s; }
+  .search-input:focus { border-color: var(--navy); }
+  .cat-tabs { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 1px; }
+  .cat-tabs::-webkit-scrollbar { height: 0; }
+  .cat-btn { padding: 4px 13px; border-radius: 20px; border: none; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: all .15s; }
+  .cat-btn.active { background: var(--navy); color: #fff; }
+  .cat-btn:not(.active) { background: var(--silver); color: var(--muted); }
+  .cat-btn:not(.active):hover { background: #DDE0E5; }
+  .products-grid { flex: 1; overflow-y: auto; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; align-content: start; }
+  .product-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 10px; padding: 13px; display: flex; flex-direction: column; gap: 7px; transition: border-color .15s; }
+  .product-card.in-cart { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(200,136,10,.12); }
+  .cat-tag { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; padding: 2px 7px; border-radius: 4px; display: inline-block; }
+  .product-name { font-size: 12px; font-weight: 700; line-height: 1.4; }
+  .product-code { font-size: 10px; color: #aaa; font-family: monospace; }
+  .product-pres { font-size: 10px; color: var(--muted); }
+  .product-price-row { display: flex; align-items: baseline; justify-content: space-between; margin-top: auto; }
+  .product-price { font-size: 15px; font-weight: 800; }
+  .product-price-label { font-size: 9px; color: var(--muted); }
+  .add-btn { background: var(--navy); color: #fff; border: none; border-radius: 6px; padding: 5px 13px; font-size: 11px; font-weight: 700; }
+  .add-btn:hover { background: var(--navy2); }
+  .qty-ctrl { display: flex; align-items: center; gap: 5px; }
+  .qty-btn { width: 24px; height: 24px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .qty-btn:hover { background: #e0ddd6; }
+  .qty-val { width: 28px; text-align: center; font-size: 13px; font-weight: 700; }
+  .in-cart-badge { font-size: 9px; font-weight: 800; background: var(--gold); color: #fff; border-radius: 10px; padding: 1px 6px; }
+  .empty-state { grid-column: 1/-1; text-align: center; padding: 60px 20px; color: var(--muted); }
+
+  /* ── SIDEBAR ── */
+  .sidebar { width: 320px; background: var(--card); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+  .sidebar-header { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .sidebar-title { font-size: 13px; font-weight: 800; color: var(--navy); }
+  .sidebar-num { font-size: 11px; color: var(--muted); }
+  .cart-list { flex: 1; overflow-y: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .cart-empty { text-align: center; padding: 50px 0; color: var(--muted); }
+  .cart-item { background: var(--bg); border-radius: 8px; padding: 9px 11px; }
+  .cart-item-name { font-size: 11px; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
+  .cart-item-pres { font-size: 10px; color: var(--muted); margin-bottom: 6px; }
+  .cart-item-row { display: flex; align-items: center; justify-content: space-between; }
+  .cart-item-total { font-size: 13px; font-weight: 800; }
+  .cart-item-unit { font-size: 10px; color: var(--muted); }
+  .remove-btn { background: none; border: none; font-size: 15px; color: #ccc; padding: 0; line-height: 1; }
+  .remove-btn:hover { color: var(--red); }
+  .cart-footer { border-top: 1px solid var(--border); padding: 13px 16px; }
+  .client-form { display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px; }
+  .client-input { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); outline: none; width: 100%; }
+  .client-input:focus { border-color: var(--navy); }
+  .totals-block { margin-bottom: 12px; }
+  .total-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); padding: 3px 0; }
+  .total-row.grand { font-size: 15px; font-weight: 800; color: var(--navy); padding-top: 8px; border-top: 1px solid var(--border); margin-top: 4px; }
+  .generate-btn { width: 100%; background: var(--navy); color: #fff; border: none; border-radius: 8px; padding: 11px; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 7px; }
+  .generate-btn:hover { background: var(--navy2); }
+  .generate-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+  /* ── ORDER VIEW ── */
+  .order-view { min-height: calc(100vh - 58px); background: var(--bg); padding: 28px 20px; }
+  .order-container { max-width: 800px; margin: 0 auto; }
+  .back-btn { background: none; border: none; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 5px; margin-bottom: 18px; padding: 0; }
+  .back-btn:hover { color: var(--text); }
+
+  /* Order document */
+  .order-doc { background: #fff; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; box-shadow: 0 4px 28px rgba(0,0,0,.08); }
+  .order-header { background: var(--navy); padding: 26px 34px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .order-logo { color: #fff; font-size: 20px; font-weight: 800; letter-spacing: -.4px; }
+  .order-logo-sub { color: rgba(255,255,255,.4); font-size: 11px; margin-top: 2px; }
+  .order-num-label { color: rgba(255,255,255,.45); font-size: 10px; text-transform: uppercase; letter-spacing: .5px; text-align: right; }
+  .order-num { color: #fff; font-size: 18px; font-weight: 800; text-align: right; margin-top: 2px; }
+  .order-date { color: var(--gold2); font-size: 11px; text-align: right; margin-top: 3px; }
+  .order-info { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); }
+  .order-info-col { padding: 18px 24px; border-right: 1px solid var(--border); }
+  .order-info-col:last-child { border-right: none; }
+  .info-label { font-size: 9px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .info-name { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+  .info-detail { font-size: 12px; color: var(--muted); line-height: 1.7; }
+  .order-table-wrap { padding: 20px 24px 24px; }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: var(--bg); }
+  th { padding: 9px 10px; text-align: left; font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; border-bottom: 2px solid var(--border); }
+  th.r { text-align: right; }
+  td { padding: 11px 10px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: top; }
+  td.r { text-align: right; }
+  td.mono { font-family: monospace; font-size: 11px; color: var(--muted); }
+  .td-name { font-weight: 600; }
+  .td-sub { font-size: 11px; color: var(--muted); }
+  .totals-right { display: flex; justify-content: flex-end; margin-top: 18px; }
+  .totals-table { width: 260px; }
+  .tr-sub { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); padding: 4px 0; border-bottom: 1px solid var(--border); }
+  .tr-total { display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; color: var(--navy); padding-top: 9px; }
+  .order-notes { margin-top: 16px; background: var(--bg); border-radius: 8px; padding: 12px 15px; border-left: 3px solid var(--gold); }
+  .order-notes-label { font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+  .order-footer-text { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; font-size: 11px; color: var(--muted); }
+  
+  /* Actions */
+  .order-actions { margin-top: 18px; background: #fff; border-radius: 12px; border: 1px solid var(--border); padding: 22px 26px; }
+  .actions-title { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
+  .actions-sub { font-size: 12px; color: var(--muted); margin-bottom: 18px; }
+  .actions-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn-primary { background: var(--navy); color: #fff; border: none; border-radius: 8px; padding: 11px 22px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 7px; text-decoration: none; }
+  .btn-primary:hover { background: var(--navy2); }
+  .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 11px 18px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 7px; text-decoration: none; }
+  .btn-secondary:hover { background: #ebe9e3; }
+  .success-box { background: var(--successbg); border: 1px solid #86efac; border-radius: 10px; padding: 15px 18px; display: flex; align-items: center; gap: 12px; }
+  .success-box .icon { font-size: 22px; }
+  .success-title { font-size: 14px; font-weight: 800; color: var(--success); }
+  .success-sub { font-size: 12px; color: #166534; }
+  .err-box { background: var(--redbg); border: 1px solid #fca5a5; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: var(--red); margin-top: 12px; }
+
+  /* ── TOAST ── */
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; border-radius: 10px; padding: 11px 20px; font-size: 13px; z-index: 300; box-shadow: 0 8px 32px rgba(0,0,0,.3); display: none; white-space: nowrap; }
+  .toast.show { display: block; }
+
+  @media (max-width: 680px) {
+    .main { flex-direction: column; }
+    .sidebar { width: 100%; height: 50%; border-left: none; border-top: 1px solid var(--border); }
+    .products-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+    .order-info { grid-template-columns: 1fr; }
+    .order-info-col { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round">
+        <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="9" x2="9" y2="21"/>
+      </svg>
+    </div>
+    <div>
+      <span class="logo-text">ALUMWARE</span>
+      <span class="logo-sub">Portal de Pedidos</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div id="vendor-badge" class="vendor-badge" style="display:none">
+      <div id="vendor-avatar" class="vendor-avatar"></div>
+      <div>
+        <div id="vendor-name" class="vendor-name"></div>
+        <div id="vendor-code" class="vendor-code"></div>
+      </div>
+    </div>
+    <div id="no-vendor" class="no-vendor-hint">URL sin vendedor</div>
+    <button id="cart-pill" class="cart-pill" onclick="showOrder()" style="display:none">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+      <span id="cart-label">0 items</span>
+    </button>
+  </div>
+</header>
+
+<!-- ── MAIN ──────────────────────────────────────────────────────────────── -->
+<div id="view-portal" class="main">
+
+  <!-- CATÁLOGO -->
+  <div class="catalog">
+    <div class="catalog-controls">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" class="search-input" placeholder="Buscar producto, código..." oninput="renderProducts(this.value)" id="search-box">
+      </div>
+      <div class="cat-tabs" id="cat-tabs"></div>
+    </div>
+    <div class="products-grid" id="products-grid"></div>
+  </div>
+
+  <!-- SIDEBAR / CARRITO -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">Pedido actual</div>
+      <div id="order-num-display" class="sidebar-num"></div>
+    </div>
+    <div class="cart-list" id="cart-list">
+      <div class="cart-empty">
+        <div style="font-size:28px;margin-bottom:8px">📦</div>
+        <div>Agrega productos desde el catálogo</div>
+      </div>
+    </div>
+    <div class="cart-footer" id="cart-footer" style="display:none">
+      <div class="totals-block">
+        <div class="total-row"><span>Subtotal</span><span id="sub-total">$0.00</span></div>
+        <div class="total-row grand"><span>TOTAL USD</span><span id="grand-total">$0.00</span></div>
+      </div>
+      <div class="client-form">
+        <input class="client-input" id="cl-nombre" placeholder="Nombre del cliente *" oninput="checkReady()">
+        <input class="client-input" id="cl-empresa" placeholder="Empresa / Razón social *" oninput="checkReady()">
+        <input class="client-input" id="cl-tel" placeholder="Teléfono / WhatsApp">
+        <input class="client-input" id="cl-dir" placeholder="Dirección de entrega">
+        <textarea class="client-input" id="cl-notas" placeholder="Notas u observaciones..." rows="2" style="resize:none"></textarea>
+      </div>
+      <button class="generate-btn" id="generate-btn" onclick="showOrder()" disabled>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Ver & Enviar Pedido
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── ORDER VIEW ─────────────────────────────────────────────────────────── -->
+<div id="view-order" class="order-view" style="display:none">
+  <div class="order-container">
+    <button class="back-btn" onclick="backToCatalog()">← Volver al catálogo</button>
+
+    <!-- DOCUMENT -->
+    <div class="order-doc" id="order-doc">
+      <div class="order-header">
+        <div>
+          <div class="order-logo">ALUMWARE</div>
+          <div class="order-logo-sub">Productos de Aluminios C.A.</div>
+        </div>
+        <div>
+          <div class="order-num-label">Nota de Pedido</div>
+          <div class="order-num" id="doc-num"></div>
+          <div class="order-date" id="doc-date"></div>
+        </div>
+      </div>
+
+      <div class="order-info">
+        <div class="order-info-col">
+          <div class="info-label">Vendedor</div>
+          <div class="info-name" id="doc-vendor-name"></div>
+          <div class="info-detail" id="doc-vendor-detail"></div>
+        </div>
+        <div class="order-info-col">
+          <div class="info-label">Cliente</div>
+          <div class="info-name" id="doc-client-name"></div>
+          <div class="info-detail" id="doc-client-detail"></div>
+        </div>
+      </div>
+
+      <div class="order-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:34px">#</th>
+              <th style="width:70px">Código</th>
+              <th>Descripción</th>
+              <th style="width:80px">Presentación</th>
+              <th class="r" style="width:50px">Cant.</th>
+              <th class="r" style="width:80px">P. Unit.</th>
+              <th class="r" style="width:85px">Total</th>
+            </tr>
+          </thead>
+          <tbody id="doc-items"></tbody>
+        </table>
+
+        <div class="totals-right">
+          <div class="totals-table">
+            <div class="tr-sub"><span>Subtotal USD</span><span id="doc-sub"></span></div>
+            <div class="tr-total"><span>TOTAL USD</span><span id="doc-total"></span></div>
+          </div>
+        </div>
+
+        <div id="doc-notes" class="order-notes" style="display:none">
+          <div class="order-notes-label">Observaciones</div>
+          <div id="doc-notes-text" style="font-size:12px;color:var(--text)"></div>
+        </div>
+
+        <div class="order-footer-text">
+          Nota de pedido preliminar · Sujeto a disponibilidad de inventario · Válido por 3 días hábiles
+        </div>
+      </div>
+    </div>
+
+    <!-- ACCIONES -->
+    <div class="order-actions">
+      <div class="actions-title">Enviar al departamento de ventas</div>
+      <div class="actions-sub">Se enviará a <strong>ventas@alumware.com</strong></div>
+      <div id="send-success" style="display:none" class="success-box">
+        <div class="icon">✅</div>
+        <div>
+          <div class="success-title">¡Pedido enviado correctamente!</div>
+          <div class="success-sub" id="success-msg"></div>
+        </div>
+      </div>
+      <div class="actions-row" id="send-actions">
+        <a id="mailto-btn" href="#" class="btn-primary" onclick="openMail(event)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          Enviar por correo
+        </a>
+        <a id="wapp-btn" href="#" target="_blank" class="btn-secondary">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          Enviar por WhatsApp
+        </a>
+        <button onclick="printOrder()" class="btn-secondary">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Imprimir
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────────────────────────
+const VENTAS_EMAIL = 'ventas@alumware.com';
+const VENTAS_WAPP  = '+58000000000'; // ← actualiza con el número real
+
+// ── VENDEDORES ───────────────────────────────────────────────────────────────
+const VENDEDORES = {
+  SEBASTIAN:    { nombre: 'Sebastián',     cod: 'SEB', email: 'sebastian@alumware.com',    tel: '' },
+  ALEJANDRO:    { nombre: 'Alejandro',     cod: 'ALE', email: 'alejandro@alumware.com',    tel: '' },
+  JOSE_MANUEL:  { nombre: 'José Manuel',   cod: 'JMN', email: 'josemanuel@alumware.com',   tel: '' },
+  ROGELIO:      { nombre: 'Rogelio',       cod: 'ROG', email: 'rogelio@alumware.com',      tel: '' },
+};
+
+// ── CATÁLOGO DE PRODUCTOS (LISTA DISTRIBUIDORES) ─────────────────────────────
+const PRODUCTOS = [
+  // BANDEJAS
+  { id:'B001', cod:'20103',   nom:'BANDEJA MULTIUSO CON FUNDA',               cat:'Bandejas',  pres:'10 por caja',   precUnit:10.05,  precCaja:100.51  },
+  { id:'B002', cod:'1820',    nom:'MEDIA BANDEJA PANADERA',                   cat:'Bandejas',  pres:'Docena',        precUnit:8.03,   precCaja:96.33   },
+  { id:'B003', cod:'1820P',   nom:'MEDIA BANDEJA PANADERA PERFORADA',         cat:'Bandejas',  pres:'Docena',        precUnit:9.92,   precCaja:119.02  },
+  { id:'B004', cod:'1823',    nom:'BANDEJA ECONÓMICA 0,8MM',                  cat:'Bandejas',  pres:'Docena',        precUnit:13.09,  precCaja:157.11  },
+  { id:'B005', cod:'1825',    nom:'BANDEJA PANADERA STANDARD 1,0MM',          cat:'Bandejas',  pres:'Docena',        precUnit:16.53,  precCaja:198.38  },
+  { id:'B006', cod:'1828',    nom:'BANDEJA PERFORADA',                        cat:'Bandejas',  pres:'Docena',        precUnit:20.17,  precCaja:242.02  },
+  { id:'B007', cod:'1829',    nom:'BANDEJA ACANALADA PERFORADA',              cat:'Bandejas',  pres:'5 por caja',    precUnit:24.47,  precCaja:122.33  },
+  { id:'B008', cod:'1830',    nom:'BANDEJA HAMBURGUESA GRANDE',               cat:'Bandejas',  pres:'Docena',        precUnit:19.62,  precCaja:235.43  },
+  { id:'B009', cod:'1831',    nom:'BANDEJA PERRO CALIENTE PEQUEÑO',           cat:'Bandejas',  pres:'Docena',        precUnit:19.62,  precCaja:235.43  },
+  { id:'B010', cod:'1832',    nom:'BANDEJA PARA CROISSANT',                   cat:'Bandejas',  pres:'Docena',        precUnit:24.15,  precCaja:289.80  },
+  { id:'B011', cod:'1833',    nom:'BANDEJA MENAJE 6 COMPARTIMIENTOS REFORZADA',cat:'Bandejas', pres:'Docena',        precUnit:8.21,   precCaja:98.53   },
+  { id:'B012', cod:'1834',    nom:'BANDEJA MENAJE 6 COMPARTIMIENTOS',         cat:'Bandejas',  pres:'Docena',        precUnit:5.44,   precCaja:65.27   },
+  { id:'B013', cod:'1980',    nom:'BANDEJA PARA PONQUESITOS 8',               cat:'Bandejas',  pres:'Unitario',      precUnit:5.86,   precCaja:5.86    },
+  { id:'B014', cod:'1912',    nom:'BANDEJA PARA PONQUESITOS 12',              cat:'Bandejas',  pres:'Unitario',      precUnit:10.46,  precCaja:10.46   },
+  { id:'B015', cod:'1924',    nom:'BANDEJA PARA PONQUESITOS 24',              cat:'Bandejas',  pres:'Unitario',      precUnit:21.06,  precCaja:21.06   },
+  { id:'B016', cod:'1935',    nom:'BANDEJA PARA PONQUESITOS 35',              cat:'Bandejas',  pres:'Unitario',      precUnit:29.28,  precCaja:29.28   },
+  { id:'B017', cod:'1702',    nom:'BANDEJA EXHIBICIÓN ALUMINIO STUCCO 40x30', cat:'Bandejas',  pres:'10 por paquete',precUnit:7.91,   precCaja:79.06   },
+  // MOLDES SANDWICH
+  { id:'S001', cod:'1903',    nom:'MOLDE PAN SANDWICH Nº3',                   cat:'Moldes Sandwich', pres:'Docena', precUnit:11.18,  precCaja:134.10  },
+  { id:'S002', cod:'1905',    nom:'MOLDE PAN SANDWICH Nº5',                   cat:'Moldes Sandwich', pres:'Docena', precUnit:13.75,  precCaja:165.05  },
+  { id:'S003', cod:'1906',    nom:'MOLDE PAN SANDWICH Nº6',                   cat:'Moldes Sandwich', pres:'Docena', precUnit:18.38,  precCaja:220.59  },
+  { id:'S004', cod:'1907',    nom:'MOLDE PAN SANDWICH Nº7',                   cat:'Moldes Sandwich', pres:'Docena', precUnit:16.86,  precCaja:202.34  },
+  { id:'S005', cod:'1908',    nom:'MOLDE PAN SANDWICH Nº8',                   cat:'Moldes Sandwich', pres:'Docena', precUnit:13.82,  precCaja:165.84  },
+  // MOLDES PIZZA
+  { id:'P001', cod:'1622',    nom:'MOLDE PIZZA Ø22',                          cat:'Moldes Pizza', pres:'6 por paquete', precUnit:4.05,  precCaja:24.29  },
+  { id:'P002', cod:'1624',    nom:'MOLDE PIZZA Ø24',                          cat:'Moldes Pizza', pres:'6 por paquete', precUnit:4.25,  precCaja:25.50  },
+  { id:'P003', cod:'1626',    nom:'MOLDE PIZZA Ø26',                          cat:'Moldes Pizza', pres:'6 por paquete', precUnit:4.68,  precCaja:28.08  },
+  { id:'P004', cod:'1628',    nom:'MOLDE PIZZA Ø28',                          cat:'Moldes Pizza', pres:'6 por paquete', precUnit:6.76,  precCaja:40.53  },
+  { id:'P005', cod:'1630',    nom:'MOLDE PIZZA Ø30',                          cat:'Moldes Pizza', pres:'6 por paquete', precUnit:7.19,  precCaja:43.11  },
+  { id:'P006', cod:'1632',    nom:'MOLDE PIZZA Ø32',                          cat:'Moldes Pizza', pres:'6 por paquete', precUnit:7.32,  precCaja:43.95  },
+  { id:'P007', cod:'1640',    nom:'MOLDE PIZZA Ø40',                          cat:'Moldes Pizza', pres:'6 por paquete', precUnit:10.26, precCaja:61.55  },
+  { id:'P008', cod:'1640P',   nom:'MOLDE PIZZA Ø40 PERFORADA',               cat:'Moldes Pizza', pres:'6 por paquete', precUnit:11.95, precCaja:71.73  },
+  { id:'P009', cod:'1607',    nom:'PALA ALUMINIO PIZZA CORTA (0,78m)',         cat:'Moldes Pizza', pres:'Unitario',      precUnit:19.96, precCaja:19.96  },
+  { id:'P010', cod:'1618',    nom:'PALA ALUMINIO PIZZA LARGA (1,8m)',          cat:'Moldes Pizza', pres:'Unitario',      precUnit:22.01, precCaja:22.01  },
+  // MOLDES PIE
+  { id:'MP01', cod:'1220-R',  nom:'MOLDE PIE FONDO REMOVIBLE Ø20',            cat:'Moldes Pie', pres:'Unitario',      precUnit:5.17,  precCaja:5.17   },
+  { id:'MP02', cod:'1224-R',  nom:'MOLDE PIE FONDO REMOVIBLE Ø24',            cat:'Moldes Pie', pres:'Unitario',      precUnit:8.03,  precCaja:8.03   },
+  { id:'MP03', cod:'1228-R',  nom:'MOLDE PIE FONDO REMOVIBLE Ø28',            cat:'Moldes Pie', pres:'Unitario',      precUnit:9.36,  precCaja:9.36   },
+  // TORTERAS
+  { id:'T001', cod:'2016',    nom:'TORTERA RESISTENTE Ø16',                   cat:'Torteras',   pres:'Unitario',      precUnit:3.98,  precCaja:3.98   },
+  { id:'T002', cod:'1018',    nom:'TORTERA RESISTENTE Ø18',                   cat:'Torteras',   pres:'Unitario',      precUnit:4.44,  precCaja:4.44   },
+  { id:'T003', cod:'1020',    nom:'TORTERA RESISTENTE Ø20',                   cat:'Torteras',   pres:'Unitario',      precUnit:4.74,  precCaja:4.74   },
+  { id:'T004', cod:'1022',    nom:'TORTERA RESISTENTE Ø22',                   cat:'Torteras',   pres:'Unitario',      precUnit:6.58,  precCaja:6.58   },
+  { id:'T005', cod:'1024',    nom:'TORTERA RESISTENTE Ø24',                   cat:'Torteras',   pres:'Unitario',      precUnit:6.83,  precCaja:6.83   },
+  { id:'T006', cod:'1026',    nom:'TORTERA RESISTENTE Ø26',                   cat:'Torteras',   pres:'Unitario',      precUnit:7.34,  precCaja:7.34   },
+  { id:'T007', cod:'1028',    nom:'TORTERA RESISTENTE Ø28',                   cat:'Torteras',   pres:'Unitario',      precUnit:7.78,  precCaja:7.78   },
+  { id:'T008', cod:'1030',    nom:'TORTERA RESISTENTE Ø30',                   cat:'Torteras',   pres:'Unitario',      precUnit:7.97,  precCaja:7.97   },
+  // CARROS
+  { id:'C001', cod:'6303',    nom:'CARRO PORTABANDEJAS 10 TRAMOS (100 KG)',    cat:'Carros',     pres:'Unitario',      precUnit:235.75,precCaja:235.75  },
+  { id:'C002', cod:'6302',    nom:'CARRO PORTABANDEJAS 20 TRAMOS (200 KG)',    cat:'Carros',     pres:'Unitario',      precUnit:339.25,precCaja:339.25  },
+  { id:'C003', cod:'FR6302',  nom:'FORRO CARRO PORTABANDEJAS 200 KG',         cat:'Carros',     pres:'Unitario',      precUnit:48.30, precCaja:48.30   },
+  { id:'C004', cod:'FR6303',  nom:'FORRO CARRO PORTABANDEJAS 100 KG',         cat:'Carros',     pres:'Unitario',      precUnit:32.20, precCaja:32.20   },
+  // EXTENSIONES
+  { id:'E001', cod:'141815',  nom:'EXTENSIONES BANDEJA COMPLETA',             cat:'Extensiones',pres:'3 por paquete', precUnit:12.26, precCaja:36.78   },
+  { id:'E002', cod:'140925',  nom:'EXTENSIONES MITAD BANDEJA',                cat:'Extensiones',pres:'3 por paquete', precUnit:9.66,  precCaja:28.98   },
+  // TAROCO
+  { id:'AC01', cod:'OO50',    nom:'JUEGO TAROCO PANADERO Y PASTELERO',        cat:'Accesorios', pres:'Docena',        precUnit:3.45,  precCaja:41.40   },
+];
+
+const CATEGORIAS = ['Todos', ...new Set(PRODUCTOS.map(p => p.cat))];
+const CAT_COLORS = {
+  'Bandejas':       '#1B3A5C',
+  'Moldes Sandwich':'#3D2B00',
+  'Moldes Pizza':   '#5C1B1B',
+  'Moldes Pie':     '#1B4A2B',
+  'Torteras':       '#2B1B5C',
+  'Carros':         '#1B3D3D',
+  'Extensiones':    '#4A3000',
+  'Accesorios':     '#3D1B2B',
+};
+
+// ── STATE ────────────────────────────────────────────────────────────────────
+let vendedor = null;
+let vendId   = null;
+let carrito  = {};       // { id: qty }
+let catActiva = 'Todos';
+const ordenNum = genNum();
+
+function genNum() {
+  const y = new Date().getFullYear();
+  return 'NP-' + y + '-' + String(Math.floor(Math.random()*9000)+1000);
+}
+function fmt(n) {
+  return '$' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function initials(s) {
+  return s.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const p = new URLSearchParams(location.search);
+  const id = (p.get('v') || p.get('vendedor') || '').toUpperCase().replace(/ /g,'_');
+  if (id && VENDEDORES[id]) {
+    vendId   = id;
+    vendedor = VENDEDORES[id];
+    document.getElementById('vendor-badge').style.display = 'flex';
+    document.getElementById('no-vendor').style.display    = 'none';
+    document.getElementById('vendor-avatar').textContent  = initials(vendedor.nombre);
+    document.getElementById('vendor-name').textContent    = vendedor.nombre;
+    document.getElementById('vendor-code').textContent    = 'Código: ' + vendedor.cod;
+  }
+  document.getElementById('order-num-display').textContent = ordenNum;
+  buildCatTabs();
+  renderProducts('');
+});
+
+function buildCatTabs() {
+  const wrap = document.getElementById('cat-tabs');
+  wrap.innerHTML = CATEGORIAS.map(c => `
+    <button class="cat-btn ${c==='Todos'?'active':''}" onclick="setCategoria('${c}',this)">${c}</button>
+  `).join('');
+}
+
+function setCategoria(cat, btn) {
+  catActiva = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderProducts(document.getElementById('search-box').value);
+}
+
+function renderProducts(q) {
+  const grid = document.getElementById('products-grid');
+  const q2   = q.toLowerCase();
+  const list  = PRODUCTOS.filter(p => {
+    const mc = catActiva === 'Todos' || p.cat === catActiva;
+    const mb = !q2 || p.nom.toLowerCase().includes(q2) || p.cod.toLowerCase().includes(q2);
+    return mc && mb;
+  });
+
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty-state"><div style="font-size:30px;margin-bottom:8px">🔍</div><div>Sin resultados</div></div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(p => {
+    const qty    = carrito[p.id] || 0;
+    const inCart = qty > 0;
+    const col    = CAT_COLORS[p.cat] || '#333';
+    const isUnit = p.pres === 'Unitario';
+    return `
+    <div class="product-card ${inCart ? 'in-cart' : ''}" id="card-${p.id}">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="cat-tag" style="background:${col}22;color:${col}">${p.cat}</span>
+        ${inCart ? `<span class="in-cart-badge">×${qty}</span>` : ''}
+      </div>
+      <div class="product-name">${p.nom}</div>
+      <div class="product-code">${p.cod}</div>
+      <div class="product-pres">📦 ${p.pres}</div>
+      <div class="product-price-row">
+        <div>
+          <div class="product-price">${fmt(isUnit ? p.precUnit : p.precCaja)}</div>
+          <div class="product-price-label">${isUnit ? '/unidad' : '/'+p.pres.replace(/\d+ por /,'')}</div>
+        </div>
+        ${qty === 0
+          ? `<button class="add-btn" onclick="agregar('${p.id}')">+ Agregar</button>`
+          : `<div class="qty-ctrl">
+               <button class="qty-btn" onclick="setQty('${p.id}',${qty-1})">−</button>
+               <span class="qty-val">${qty}</span>
+               <button class="qty-btn" onclick="setQty('${p.id}',${qty+1})">+</button>
+             </div>`
+        }
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function agregar(id) {
+  carrito[id] = (carrito[id] || 0) + 1;
+  updateCart();
+  renderProducts(document.getElementById('search-box').value);
+  toast('Producto agregado');
+}
+
+function setQty(id, qty) {
+  if (qty <= 0) delete carrito[id];
+  else carrito[id] = qty;
+  updateCart();
+  renderProducts(document.getElementById('search-box').value);
+}
+
+function updateCart() {
+  const items = Object.keys(carrito).filter(id => carrito[id] > 0);
+  const totalItems = items.reduce((s,id) => s + carrito[id], 0);
+
+  // Cart pill
+  const pill = document.getElementById('cart-pill');
+  if (totalItems > 0) {
+    pill.style.display = 'flex';
+    document.getElementById('cart-label').textContent = `${totalItems} item${totalItems!==1?'s':''} — ${fmt(calcTotal())}`;
+  } else {
+    pill.style.display = 'none';
+  }
+
+  // Sidebar
+  const listEl   = document.getElementById('cart-list');
+  const footerEl = document.getElementById('cart-footer');
+
+  if (items.length === 0) {
+    listEl.innerHTML = `<div class="cart-empty"><div style="font-size:28px;margin-bottom:8px">📦</div><div>Agrega productos desde el catálogo</div></div>`;
+    footerEl.style.display = 'none';
+    return;
+  }
+
+  footerEl.style.display = 'block';
+  listEl.innerHTML = items.map(id => {
+    const p    = PRODUCTOS.find(x => x.id === id);
+    const qty  = carrito[id];
+    const isU  = p.pres === 'Unitario';
+    const prec = isU ? p.precUnit : p.precCaja;
+    return `
+    <div class="cart-item">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div class="cart-item-name">${p.nom}</div>
+        <button class="remove-btn" onclick="setQty('${id}',0)">×</button>
+      </div>
+      <div class="cart-item-pres">${p.pres}</div>
+      <div class="cart-item-row">
+        <div class="qty-ctrl">
+          <button class="qty-btn" onclick="setQty('${id}',${qty-1})">−</button>
+          <span class="qty-val">${qty}</span>
+          <button class="qty-btn" onclick="setQty('${id}',${qty+1})">+</button>
+        </div>
+        <div style="text-align:right">
+          <div class="cart-item-total">${fmt(qty*prec)}</div>
+          <div class="cart-item-unit">${fmt(prec)}/${isU?'unid':p.pres.replace(/\d+ por /,'')}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const sub = calcSub();
+  document.getElementById('sub-total').textContent  = fmt(sub);
+  document.getElementById('grand-total').textContent = fmt(sub);
+  checkReady();
+}
+
+function calcSub() {
+  return Object.keys(carrito).reduce((s,id) => {
+    const p = PRODUCTOS.find(x => x.id === id);
+    const isU = p.pres === 'Unitario';
+    return s + carrito[id] * (isU ? p.precUnit : p.precCaja);
+  }, 0);
+}
+function calcTotal() { return calcSub(); }
+
+function checkReady() {
+  const nombre  = document.getElementById('cl-nombre').value.trim();
+  const empresa = document.getElementById('cl-empresa').value.trim();
+  const items   = Object.keys(carrito).filter(id => carrito[id] > 0);
+  document.getElementById('generate-btn').disabled = !(nombre && empresa && items.length > 0);
+}
+
+// ── ORDER VIEW ───────────────────────────────────────────────────────────────
+function showOrder() {
+  const nombre  = document.getElementById('cl-nombre').value.trim();
+  const empresa = document.getElementById('cl-empresa').value.trim();
+  const tel     = document.getElementById('cl-tel').value.trim();
+  const dir     = document.getElementById('cl-dir').value.trim();
+  const notas   = document.getElementById('cl-notas').value.trim();
+
+  document.getElementById('view-portal').style.display = 'none';
+  document.getElementById('view-order').style.display  = 'block';
+  window.scrollTo(0,0);
+
+  const fecha = new Date().toLocaleDateString('es-VE', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+  document.getElementById('doc-num').textContent  = ordenNum;
+  document.getElementById('doc-date').textContent = fecha.charAt(0).toUpperCase() + fecha.slice(1);
+
+  // Vendor
+  document.getElementById('doc-vendor-name').textContent = vendedor ? vendedor.nombre : '—';
+  document.getElementById('doc-vendor-detail').innerHTML = vendedor
+    ? `Código: ${vendedor.cod}${vendedor.email?`<br>${vendedor.email}`:''}${vendedor.tel?`<br>${vendedor.tel}`:''}`
+    : 'Sin identificar';
+
+  // Client
+  document.getElementById('doc-client-name').textContent = `${nombre} — ${empresa}`;
+  document.getElementById('doc-client-detail').innerHTML = [tel, dir].filter(Boolean).join('<br>') || '—';
+
+  // Items table
+  const items = Object.keys(carrito).filter(id => carrito[id] > 0);
+  const sub   = calcSub();
+  document.getElementById('doc-items').innerHTML = items.map((id, i) => {
+    const p    = PRODUCTOS.find(x => x.id === id);
+    const qty  = carrito[id];
+    const isU  = p.pres === 'Unitario';
+    const prec = isU ? p.precUnit : p.precCaja;
+    return `<tr>
+      <td style="color:var(--muted);font-size:12px">${i+1}</td>
+      <td class="mono">${p.cod}</td>
+      <td><div class="td-name">${p.nom}</div><div class="td-sub">${p.pres}</div></td>
+      <td class="r" style="font-size:12px;color:var(--muted)">${p.pres}</td>
+      <td class="r" style="font-weight:700">${qty}</td>
+      <td class="r">${fmt(prec)}</td>
+      <td class="r" style="font-weight:800">${fmt(qty*prec)}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('doc-sub').textContent   = fmt(sub);
+  document.getElementById('doc-total').textContent = fmt(sub);
+
+  if (notas) {
+    document.getElementById('doc-notes').style.display = 'block';
+    document.getElementById('doc-notes-text').textContent = notas;
+  } else {
+    document.getElementById('doc-notes').style.display = 'none';
+  }
+
+  // Build mailto and whatsapp links
+  buildSendLinks(nombre, empresa, tel, dir, notas, items, sub, fecha);
+}
+
+function backToCatalog() {
+  document.getElementById('view-order').style.display  = 'none';
+  document.getElementById('view-portal').style.display = 'flex';
+  document.getElementById('send-success').style.display = 'none';
+  document.getElementById('send-actions').style.display = 'flex';
+}
+
+function buildSendLinks(nombre, empresa, tel, dir, notas, items, sub, fecha) {
+  // ─── Texto de la nota ───
+  const lineas = items.map((id,i) => {
+    const p   = PRODUCTOS.find(x => x.id === id);
+    const qty = carrito[id];
+    const isU = p.pres === 'Unitario';
+    const prec = isU ? p.precUnit : p.precCaja;
+    return `${i+1}. [${p.cod}] ${p.nom}\n   ${p.pres} · Cant: ${qty} · ${fmt(prec)} c/u = ${fmt(qty*prec)}`;
+  }).join('\n');
+
+  const body = `══════════════════════════════════
+ALUMWARE — NOTA DE PEDIDO
+══════════════════════════════════
+Nº Pedido : ${ordenNum}
+Fecha     : ${fecha}
+
+── VENDEDOR ──────────────────────
+${vendedor ? `Nombre    : ${vendedor.nombre}\nCódigo    : ${vendedor.cod}${vendedor.email?'\nEmail     : '+vendedor.email:''}${vendedor.tel?'\nTeléfono  : '+vendedor.tel:''}` : 'Sin identificar'}
+
+── CLIENTE ───────────────────────
+Nombre    : ${nombre}
+Empresa   : ${empresa}${tel?'\nTeléfono  : '+tel:''}${dir?'\nDirección : '+dir:''}
+
+── PRODUCTOS SOLICITADOS ─────────
+${lineas}
+
+── TOTALES ───────────────────────
+TOTAL USD : ${fmt(sub)}${notas?'\n\n── OBSERVACIONES ─────────────────\n'+notas:''}
+
+══════════════════════════════════
+Este pedido es preliminar y está
+sujeto a disponibilidad de stock.
+══════════════════════════════════`;
+
+  const subject = `Pedido ${ordenNum} — ${empresa} (${vendedor ? vendedor.nombre : 'S/V'})`;
+
+  document.getElementById('mailto-btn').href =
+    `mailto:${VENTAS_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+  const wappMsg = `*ALUMWARE — NOTA DE PEDIDO*\n*Nº:* ${ordenNum}\n*Fecha:* ${fecha}\n\n*VENDEDOR:* ${vendedor ? vendedor.nombre : '—'}\n\n*CLIENTE:* ${nombre} — ${empresa}\n\n*PRODUCTOS:*\n${items.map((id,i)=>{const p=PRODUCTOS.find(x=>x.id===id);const qty=carrito[id];const isU=p.pres==='Unitario';const prec=isU?p.precUnit:p.precCaja;return`${i+1}. ${p.cod} — ${p.nom}\n   Cant: ${qty} ${p.pres} = ${fmt(qty*prec)}`;}).join('\n')}\n\n*TOTAL:* ${fmt(sub)}${notas?'\n\n*Notas:* '+notas:''}`;
+  document.getElementById('wapp-btn').href =
+    `https://wa.me/${VENTAS_WAPP.replace(/\D/g,'')}?text=${encodeURIComponent(wappMsg)}`;
+}
+
+function openMail(e) {
+  const btn = document.getElementById('mailto-btn');
+  if (btn.href && btn.href !== '#') {
+    // let it follow naturally
+    setTimeout(() => {
+      document.getElementById('send-success').style.display = 'flex';
+      document.getElementById('send-actions').style.display = 'none';
+      document.getElementById('success-msg').textContent =
+        `El pedido ${ordenNum} se enviará desde tu cliente de correo a ${VENTAS_EMAIL}`;
+    }, 800);
+  }
+}
+
+function printOrder() {
+  window.print();
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+</script>
+</body>
+</html>
